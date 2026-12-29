@@ -275,6 +275,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     Self.logPreviewRect("PICKER_RECT", frame: picker.frame)
                 }
             }
+
+            // `PREVIEW_MENU=on` also opens the right-click menu over the circle.
+            if ProcessInfo.processInfo.environment["PREVIEW_MENU"] == "on" {
+                let centre = NSPoint(x: panel.frame.width / 2, y: panel.frame.height / 2)
+                panel.contextMenu().popUp(positioning: nil, at: centre, in: panel.contentView)
+            }
         }
     }
 

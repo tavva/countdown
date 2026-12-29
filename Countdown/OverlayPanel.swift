@@ -249,6 +249,10 @@ final class OverlayPanel: NSPanel {
     }
 
     override func rightMouseUp(with event: NSEvent) {
+        NSMenu.popUpContextMenu(contextMenu(), with: event, for: contentView!)
+    }
+
+    func contextMenu() -> NSMenu {
         let menu = NSMenu()
 
         let compactItem = NSMenuItem(title: "Compact mode", action: #selector(compactMenuAction), keyEquivalent: "")
@@ -285,7 +289,7 @@ final class OverlayPanel: NSPanel {
         menu.addItem(settingsItem)
         menu.addItem(NSMenuItem.separator())
         menu.addItem(withTitle: "Quit Countdown", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
-        NSMenu.popUpContextMenu(menu, with: event, for: contentView!)
+        return menu
     }
 
     @objc private func compactMenuAction(_ sender: Any?) {

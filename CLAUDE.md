@@ -92,7 +92,8 @@ Environment variables: `PREVIEW_MODE=compact` for the compact size,
 `PREVIEW_BAR=off` to hide the meeting progress bar, `PREVIEW_NEXT=none` to drop
 the upcoming meeting (leaving the idle grey dot beside a bar for the meeting
 still under way), `PREVIEW_PICKER=on` to also open the "Hide until…" window
-(its rect is logged as `PICKER_RECT`). Any saved hide is cleared at launch. Lives
+(its rect is logged as `PICKER_RECT`), `PREVIEW_MENU=on` to also open the
+right-click menu. Any saved hide is cleared at launch. Lives
 in `AppDelegate.setupOverlayPreview` behind `#if DEBUG`.
 
 ## Settings UI Preview Harness
