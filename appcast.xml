@@ -192,5 +192,15 @@
                  type="application/octet-stream"
                  sparkle:edSignature="Zx+Ovkfw4yT6+lQtbRoSfSMNg/v/J0ORQ7nGDYzNZ5YE238D2WAowCDicns7V+pUrohJhGcX7Kcyb+oQfVh/Cw==" length="3456512" />
     </item>
+    <item>
+      <title>Version 1.10.0</title>
+      <pubDate>Tue, 29 Dec 2026 18:59:45 +0000</pubDate>
+      <sparkle:version>1.10.0</sparkle:version>
+      <sparkle:shortVersionString>1.10.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/tavva/countdown/releases/download/v1.10.0/Countdown-1.10.0.dmg"
+                 type="application/octet-stream"
+                 sparkle:edSignature="tuQuWBC0nRuIEyUlN4UdlywOsewTOJxfhhlfe6vunTDDP8/5o84GFJE39pIAxG/UmWb3A05PZD6WUpmIUWDiAg==" length="3470521" />
+    </item>
   </channel>
 </rss>
