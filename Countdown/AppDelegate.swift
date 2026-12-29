@@ -82,6 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.onToggleCompact = { [weak self] in
             self?.calendarManager.model.toggleCompactMode()
         }
+        panel.onHideUntilNextMeeting = { [weak self] in
+            self?.calendarManager.model.hideUntilNextMeeting()
+        }
         panel.onHideUntilFourAM = { [weak self] in
             self?.calendarManager.model.hide(until: CountdownModel.nextFourAM(after: Date()))
         }
@@ -329,6 +332,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             calendarManager.isSignedIn = true
             calendarManager.setPreviewCalendars(Self.previewCalendars)
             calendarManager.model.hide(until: CountdownModel.nextFourAM(after: Date()))
+        case "hidden-next-meeting":
+            calendarManager.isSignedIn = true
+            calendarManager.setPreviewCalendars(Self.previewCalendars)
+            calendarManager.model.hideUntilNextMeeting()
         case "no-config":
             calendarManager.config = nil
             calendarManager.isSignedIn = false

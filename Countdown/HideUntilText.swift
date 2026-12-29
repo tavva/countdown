@@ -4,6 +4,9 @@
 import Foundation
 
 enum HideUntilText {
+    static let nextMeetingMenuTitle = "Hide Countdown until next meeting"
+    static let hiddenUntilNextMeeting = "Hidden until next meeting"
+
     /// "Hide Countdown until tomorrow, 4am", or "Hide Countdown until 4am" when the next 4am is
     /// later today (between midnight and 4am).
     static func fourAMMenuTitle(now: Date = Date(), calendar: Calendar = .current) -> String {

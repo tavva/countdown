@@ -11,7 +11,7 @@ struct CountdownModelTests {
         "meetingsOnly", "showingEventDetails", "compactMode",
         "hideDeclinedEvents", "sizeMode", "autoReposition", "repositionCorner",
         "hideTasksAndBirthdays", "hideFocusTime", "showMeetingProgress",
-        "hiddenUntil",
+        "hiddenUntil", "hiddenUntilNextMeeting", "skippedMeetingID", "skippedMeetingStart",
     ])
 
     // MARK: - Loading state
@@ -1236,6 +1236,163 @@ struct CountdownModelTests {
         #expect(model.isHidden == false)
         #expect(model.shouldShowOverlay == true)
         #expect(CountdownModel().hiddenUntil == nil)
+    }
+
+    // MARK: - Hide until next meeting
+
+    private static func meeting(_ id: String, minutesAway: Double, hasOtherAttendees: Bool = true) -> CalendarEvent {
+        let start = Date().addingTimeInterval(minutesAway * 60)
+        return CalendarEvent(
+            id: id,
+            summary: "Meeting \(id)",
+            startTime: start,
+            endTime: start.addingTimeInterval(30 * 60),
+            hasOtherAttendees: hasOtherAttendees
+        )
+    }
+
+    @Test func hidingUntilNextMeetingStaysHiddenWithNoMeetings() {
+        let model = CountdownModel()
+        model.setEvents([])
+        model.hideUntilNextMeeting()
+        #expect(model.isHidden == true)
+        #expect(model.isHiddenUntilNextMeeting == true)
+        #expect(model.shouldShowOverlay == false)
+
+        model.setEvents([])
+        model.updateState()
+        #expect(model.isHidden == true)
+        #expect(model.shouldShowOverlay == false)
+    }
+
+    @Test func overlayReturnsWhenNextMeetingEntersWindow() {
+        let model = CountdownModel()
+        model.setEvents([])
+        model.hideUntilNextMeeting()
+
+        model.setEvents([Self.meeting("1", minutesAway: 61)])
+        model.updateState()
+        #expect(model.shouldShowOverlay == false)
+
+        model.setEvents([Self.meeting("1", minutesAway: 59)])
+        model.updateState()
+        #expect(model.isHidden == false)
+        #expect(model.shouldShowOverlay == true)
+        #expect(model.isIdle == false)
+        #expect(model.minutesRemaining == 59)
+        #expect(CountdownModel().isHidden == false)
+    }
+
+    @Test func hidingUntilNextMeetingSkipsTheOneBeingCountedDown() {
+        let model = CountdownModel()
+        let current = Self.meeting("1", minutesAway: 0.5)
+        let following = Self.meeting("2", minutesAway: 40)
+        model.setEvents([current, following])
+        model.updateState()
+        #expect(model.isFlashing == true)
+
+        model.hideUntilNextMeeting()
+        #expect(model.shouldShowOverlay == false)
+        #expect(model.isFlashing == false)
+
+        model.setEvents([current, following])
+        model.updateState()
+        #expect(model.shouldShowOverlay == false)
+
+        // The fetch after the skipped meeting's countdown is over.
+        model.setEvents([following])
+        model.updateState()
+        #expect(model.isHidden == false)
+        #expect(model.shouldShowOverlay == true)
+        #expect(model.displayedEvent?.id == "2")
+    }
+
+    @Test func skippedMeetingShowsOnceItIsMoved() {
+        let model = CountdownModel()
+        model.setEvents([Self.meeting("1", minutesAway: 20)])
+        model.updateState()
+        model.hideUntilNextMeeting()
+        #expect(model.shouldShowOverlay == false)
+
+        model.setEvents([Self.meeting("1", minutesAway: 50)])
+        model.updateState()
+        #expect(model.shouldShowOverlay == true)
+        #expect(model.isHidden == false)
+    }
+
+    @Test func meetingAddedBeforeTheSkippedOneShows() {
+        let model = CountdownModel()
+        let skipped = Self.meeting("1", minutesAway: 40)
+        model.setEvents([skipped])
+        model.updateState()
+        model.hideUntilNextMeeting()
+
+        model.setEvents([Self.meeting("2", minutesAway: 15), skipped])
+        model.updateState()
+        #expect(model.shouldShowOverlay == true)
+        #expect(model.displayedEvent?.id == "2")
+    }
+
+    @Test func filteredEventDoesNotEndHideUntilNextMeeting() {
+        let model = CountdownModel()
+        model.meetingsOnly = true
+        model.setEvents([])
+        model.hideUntilNextMeeting()
+
+        model.setEvents([Self.meeting("1", minutesAway: 30, hasOtherAttendees: false)])
+        model.updateState()
+        #expect(model.isHidden == true)
+        #expect(model.shouldShowOverlay == false)
+    }
+
+    @Test func hideUntilNextMeetingIsRestoredByNewModel() {
+        let current = Self.meeting("1", minutesAway: 20)
+        let model = CountdownModel()
+        model.setEvents([current])
+        model.updateState()
+        model.hideUntilNextMeeting()
+
+        let restored = CountdownModel()
+        #expect(restored.isHiddenUntilNextMeeting == true)
+        #expect(restored.shouldShowOverlay == false)
+        restored.updateState()
+        #expect(restored.shouldShowOverlay == false)
+
+        restored.setEvents([current])
+        restored.updateState()
+        #expect(restored.shouldShowOverlay == false)
+
+        restored.setEvents([Self.meeting("2", minutesAway: 55)])
+        restored.updateState()
+        #expect(restored.shouldShowOverlay == true)
+    }
+
+    @Test func showNowEndsHideUntilNextMeeting() {
+        let model = CountdownModel()
+        model.setEvents([Self.meeting("1", minutesAway: 20)])
+        model.updateState()
+        model.hideUntilNextMeeting()
+
+        model.showNow()
+        #expect(model.isHidden == false)
+        #expect(model.shouldShowOverlay == true)
+        #expect(model.displayedEvent?.id == "1")
+        #expect(CountdownModel().isHidden == false)
+    }
+
+    @Test func latestHideChoiceReplacesTheOther() {
+        let model = CountdownModel()
+        model.setEvents([])
+        let until = Date().addingTimeInterval(60 * 60)
+
+        model.hideUntilNextMeeting()
+        model.hide(until: until)
+        #expect(model.isHiddenUntilNextMeeting == false)
+        #expect(model.hiddenUntil == until)
+
+        model.hideUntilNextMeeting()
+        #expect(model.isHiddenUntilNextMeeting == true)
+        #expect(model.hiddenUntil == nil)
     }
 }
 

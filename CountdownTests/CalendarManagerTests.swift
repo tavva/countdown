@@ -40,7 +40,8 @@ struct CalendarManagerTests {
     private let _snapshot = DefaultsSnapshot(keys: [
         "meetingsOnly", "enabledCalendarIDs",
         "hideDeclinedEvents", "hideTasksAndBirthdays", "hideFocusTime",
-        "showMeetingProgress", "hiddenUntil",
+        "showMeetingProgress", "hiddenUntil", "hiddenUntilNextMeeting",
+        "skippedMeetingID", "skippedMeetingStart",
     ])
 
     @Test @MainActor func setShowMeetingProgressUpdatesOverlayImmediately() {

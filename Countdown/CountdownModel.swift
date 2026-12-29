@@ -51,7 +51,13 @@ final class CountdownModel {
     private(set) var hiddenUntil: Date? = nil {
         didSet { defaults.set(hiddenUntil, forKey: DefaultsKey.hiddenUntil) }
     }
-    var isHidden: Bool { hiddenUntil != nil }
+    /// When true, the overlay stays hidden until there is a meeting to count
+    /// down to other than `skippedMeeting`. Only the next hour of events is
+    /// fetched, so when that will be is usually not known in advance.
+    private(set) var isHiddenUntilNextMeeting: Bool = false {
+        didSet { defaults.set(isHiddenUntilNextMeeting, forKey: DefaultsKey.hiddenUntilNextMeeting) }
+    }
+    var isHidden: Bool { hiddenUntil != nil || isHiddenUntilNextMeeting }
 
     private(set) var shouldShowOverlay: Bool = true
     private(set) var minutesRemaining: Int = 0
@@ -104,6 +110,20 @@ final class CountdownModel {
     private var dismissedEventID: String?
     private var flashAcknowledgedEventID: String?
 
+    /// The meeting being counted down to when the overlay was hidden until the
+    /// next one. The start time is part of its identity, so moving the meeting
+    /// to another time stops it being skipped.
+    private struct SkippedMeeting: Equatable {
+        let id: String
+        let startTime: Date
+    }
+    private var skippedMeeting: SkippedMeeting? {
+        didSet {
+            defaults.set(skippedMeeting?.id, forKey: DefaultsKey.skippedMeetingID)
+            defaults.set(skippedMeeting?.startTime, forKey: DefaultsKey.skippedMeetingStart)
+        }
+    }
+
     init(defaults: UserDefaults = .app) {
         self.defaults = defaults
         self.meetingsOnly = defaults.bool(forKey: DefaultsKey.meetingsOnly)
@@ -152,6 +172,15 @@ final class CountdownModel {
             self.shouldShowOverlay = false
         } else {
             defaults.removeObject(forKey: DefaultsKey.hiddenUntil)
+        }
+
+        if defaults.bool(forKey: DefaultsKey.hiddenUntilNextMeeting) {
+            self.isHiddenUntilNextMeeting = true
+            self.shouldShowOverlay = false
+            if let id = defaults.string(forKey: DefaultsKey.skippedMeetingID),
+               let start = defaults.object(forKey: DefaultsKey.skippedMeetingStart) as? Date {
+                self.skippedMeeting = SkippedMeeting(id: id, startTime: start)
+            }
         }
     }
 
@@ -228,38 +257,26 @@ final class CountdownModel {
             self.hiddenUntil = nil
         }
 
+        if isHiddenUntilNextMeeting {
+            guard let event = eventToCountDownTo, !isSkipped(event) else {
+                shouldShowOverlay = false
+                isFlashing = false
+                return
+            }
+            endHide()
+        }
+
         if isLoading {
             shouldShowOverlay = true
             return
         }
 
-        guard let event = nextEvent else {
+        guard let event = eventToCountDownTo else {
             setIdleOrHidden()
             return
         }
 
-        if !passesFilters(event) {
-            setIdleOrHidden()
-            return
-        }
-
-        if event.id == dismissedEventID {
-            setIdleOrHidden()
-            return
-        }
-
-        let secondsUntilStart = event.startTime.timeIntervalSinceNow
-        let minutesUntil = secondsUntilStart / 60.0
-
-        if minutesUntil > 60 {
-            setIdleOrHidden()
-            return
-        }
-
-        if minutesUntil < -5 {
-            setIdleOrHidden()
-            return
-        }
+        let minutesUntil = event.startTime.timeIntervalSinceNow / 60.0
 
         shouldShowOverlay = true
         isIdle = false
@@ -276,6 +293,19 @@ final class CountdownModel {
 
         let shouldFlash = minutesUntil < 1 && minutesUntil >= -5
         isFlashing = shouldFlash && flashAcknowledgedEventID != event.id
+    }
+
+    /// The next event, if the circle should be counting down to it now: it
+    /// passes the filters, has not been dismissed, and starts within the next
+    /// hour or started no more than five minutes ago.
+    private var eventToCountDownTo: CalendarEvent? {
+        guard let event = nextEvent, passesFilters(event), event.id != dismissedEventID else { return nil }
+        let minutesUntil = event.startTime.timeIntervalSinceNow / 60.0
+        return minutesUntil <= 60 && minutesUntil >= -5 ? event : nil
+    }
+
+    private func isSkipped(_ event: CalendarEvent) -> Bool {
+        skippedMeeting == SkippedMeeting(id: event.id, startTime: event.startTime)
     }
 
     /// Picks the meeting under way and works out how much of it is left. When
@@ -323,13 +353,29 @@ final class CountdownModel {
     }
 
     func hide(until date: Date) {
+        endHide()
         hiddenUntil = date
         updateState()
     }
 
-    func showNow() {
-        hiddenUntil = nil
+    /// Hides the overlay until there is another meeting to count down to,
+    /// skipping the one it is counting down to now, if any.
+    func hideUntilNextMeeting() {
+        endHide()
+        skippedMeeting = eventToCountDownTo.map { SkippedMeeting(id: $0.id, startTime: $0.startTime) }
+        isHiddenUntilNextMeeting = true
         updateState()
+    }
+
+    func showNow() {
+        endHide()
+        updateState()
+    }
+
+    private func endHide() {
+        hiddenUntil = nil
+        isHiddenUntilNextMeeting = false
+        skippedMeeting = nil
     }
 
     func dismiss() {
@@ -351,4 +397,7 @@ private enum DefaultsKey {
     static let autoReposition = "autoReposition"
     static let repositionCorner = "repositionCorner"
     static let hiddenUntil = "hiddenUntil"
+    static let hiddenUntilNextMeeting = "hiddenUntilNextMeeting"
+    static let skippedMeetingID = "skippedMeetingID"
+    static let skippedMeetingStart = "skippedMeetingStart"
 }

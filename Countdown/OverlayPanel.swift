@@ -168,6 +168,7 @@ final class OverlayPanel: NSPanel {
     var onPositionChange: (() -> Void)?
     var onSettings: (() -> Void)?
     var onToggleCompact: (() -> Void)?
+    var onHideUntilNextMeeting: (() -> Void)?
     var onHideUntilFourAM: (() -> Void)?
     var onChooseHideTime: (() -> Void)?
 
@@ -257,6 +258,14 @@ final class OverlayPanel: NSPanel {
 
         menu.addItem(NSMenuItem.separator())
 
+        let hideNextMeetingItem = NSMenuItem(
+            title: HideUntilText.nextMeetingMenuTitle,
+            action: #selector(hideUntilNextMeetingMenuAction),
+            keyEquivalent: ""
+        )
+        hideNextMeetingItem.target = self
+        menu.addItem(hideNextMeetingItem)
+
         let hideFourAMItem = NSMenuItem(
             title: HideUntilText.fourAMMenuTitle(),
             action: #selector(hideUntilFourAMMenuAction),
@@ -285,6 +294,10 @@ final class OverlayPanel: NSPanel {
 
     @objc private func settingsMenuAction(_ sender: Any?) {
         onSettings?()
+    }
+
+    @objc private func hideUntilNextMeetingMenuAction(_ sender: Any?) {
+        onHideUntilNextMeeting?()
     }
 
     @objc private func hideUntilFourAMMenuAction(_ sender: Any?) {
