@@ -168,6 +168,7 @@ final class OverlayPanel: NSPanel {
     var onPositionChange: (() -> Void)?
     var onSettings: (() -> Void)?
     var onToggleCompact: (() -> Void)?
+    var onHideUntilNextMeeting: (() -> Void)?
     var onHideUntilFourAM: (() -> Void)?
     var onChooseHideTime: (() -> Void)?
 
@@ -248,6 +249,10 @@ final class OverlayPanel: NSPanel {
     }
 
     override func rightMouseUp(with event: NSEvent) {
+        NSMenu.popUpContextMenu(contextMenu(), with: event, for: contentView!)
+    }
+
+    func contextMenu() -> NSMenu {
         let menu = NSMenu()
 
         let compactItem = NSMenuItem(title: "Compact mode", action: #selector(compactMenuAction), keyEquivalent: "")
@@ -256,6 +261,14 @@ final class OverlayPanel: NSPanel {
         menu.addItem(compactItem)
 
         menu.addItem(NSMenuItem.separator())
+
+        let hideNextMeetingItem = NSMenuItem(
+            title: HideUntilText.nextMeetingMenuTitle,
+            action: #selector(hideUntilNextMeetingMenuAction),
+            keyEquivalent: ""
+        )
+        hideNextMeetingItem.target = self
+        menu.addItem(hideNextMeetingItem)
 
         let hideFourAMItem = NSMenuItem(
             title: HideUntilText.fourAMMenuTitle(),
@@ -276,7 +289,7 @@ final class OverlayPanel: NSPanel {
         menu.addItem(settingsItem)
         menu.addItem(NSMenuItem.separator())
         menu.addItem(withTitle: "Quit Countdown", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
-        NSMenu.popUpContextMenu(menu, with: event, for: contentView!)
+        return menu
     }
 
     @objc private func compactMenuAction(_ sender: Any?) {
@@ -285,6 +298,10 @@ final class OverlayPanel: NSPanel {
 
     @objc private func settingsMenuAction(_ sender: Any?) {
         onSettings?()
+    }
+
+    @objc private func hideUntilNextMeetingMenuAction(_ sender: Any?) {
+        onHideUntilNextMeeting?()
     }
 
     @objc private func hideUntilFourAMMenuAction(_ sender: Any?) {

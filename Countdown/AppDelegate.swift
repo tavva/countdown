@@ -82,6 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.onToggleCompact = { [weak self] in
             self?.calendarManager.model.toggleCompactMode()
         }
+        panel.onHideUntilNextMeeting = { [weak self] in
+            self?.calendarManager.model.hideUntilNextMeeting()
+        }
         panel.onHideUntilFourAM = { [weak self] in
             self?.calendarManager.model.hide(until: CountdownModel.nextFourAM(after: Date()))
         }
@@ -272,6 +275,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     Self.logPreviewRect("PICKER_RECT", frame: picker.frame)
                 }
             }
+
+            // `PREVIEW_MENU=on` also opens the right-click menu over the circle.
+            if ProcessInfo.processInfo.environment["PREVIEW_MENU"] == "on" {
+                let centre = NSPoint(x: panel.frame.width / 2, y: panel.frame.height / 2)
+                panel.contextMenu().popUp(positioning: nil, at: centre, in: panel.contentView)
+            }
         }
     }
 
@@ -329,6 +338,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             calendarManager.isSignedIn = true
             calendarManager.setPreviewCalendars(Self.previewCalendars)
             calendarManager.model.hide(until: CountdownModel.nextFourAM(after: Date()))
+        case "hidden-next-meeting":
+            calendarManager.isSignedIn = true
+            calendarManager.setPreviewCalendars(Self.previewCalendars)
+            calendarManager.model.hideUntilNextMeeting()
         case "no-config":
             calendarManager.config = nil
             calendarManager.isSignedIn = false

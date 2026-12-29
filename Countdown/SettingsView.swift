@@ -70,7 +70,11 @@ struct SettingsView: View {
     @ViewBuilder
     private var banners: some View {
         if let hiddenUntil = manager.model.hiddenUntil {
-            hiddenBanner(until: hiddenUntil)
+            hiddenBanner(HideUntilText.hiddenUntil(hiddenUntil))
+                .padding(.horizontal, 12)
+                .padding(.bottom, 10)
+        } else if manager.model.isHiddenUntilNextMeeting {
+            hiddenBanner(HideUntilText.hiddenUntilNextMeeting)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 10)
         }
@@ -97,12 +101,12 @@ struct SettingsView: View {
         .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
     }
 
-    private func hiddenBanner(until date: Date) -> some View {
+    private func hiddenBanner(_ message: String) -> some View {
         HStack(alignment: .center, spacing: 10) {
             Image(systemName: "eye.slash")
                 .foregroundStyle(Color.accentColor)
                 .font(.system(size: 13))
-            Text(HideUntilText.hiddenUntil(date))
+            Text(message)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)

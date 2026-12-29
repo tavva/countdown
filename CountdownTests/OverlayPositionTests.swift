@@ -2,7 +2,8 @@
 // ABOUTME: Verifies saving, restoring, clearing, and off-screen detection.
 
 import Testing
-import Foundation
+import AppKit
+import SwiftUI
 @testable import Countdown
 
 @Suite("OverlayPosition", .serialized)
@@ -28,6 +29,20 @@ struct OverlayPositionTests {
         OverlayPosition.save(CGPoint(x: 10, y: 20))
         OverlayPosition.clear()
         #expect(OverlayPosition.restore() == nil)
+    }
+
+    // Lives in this suite because creating a panel saves its position, which
+    // would interfere with the tests above if it ran alongside them.
+    @Test @MainActor func menuItemHidesUntilNextMeeting() throws {
+        let panel = OverlayPanel(content: EmptyView())
+        var chosen = 0
+        panel.onHideUntilNextMeeting = { chosen += 1 }
+
+        let menu = panel.contextMenu()
+        let index = menu.indexOfItem(withTitle: "Hide Countdown until next meeting")
+        try #require(index >= 0)
+        menu.performActionForItem(at: index)
+        #expect(chosen == 1)
     }
 
     // MARK: - Screen visibility
