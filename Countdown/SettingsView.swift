@@ -6,7 +6,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Bindable var manager: CalendarManager
-    let updateManager: UpdateManager
+    @Bindable var updateManager: UpdateManager
 
     @State private var selectedTab = SettingsTab.restore()
     /// Calendar IDs in display order: enabled calendars first. Recomputed when
@@ -79,6 +79,14 @@ struct SettingsView: View {
                 .padding(.bottom, 10)
         }
 
+        if let version = updateManager.downloadedVersion {
+            noticeBanner("Countdown \(version) is ready", icon: "arrow.down.circle", buttonTitle: "Install") {
+                updateManager.installNow()
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 10)
+        }
+
         if let error = manager.errorMessage {
             errorBanner(error)
                 .padding(.horizontal, 12)
@@ -102,8 +110,17 @@ struct SettingsView: View {
     }
 
     private func hiddenBanner(_ message: String) -> some View {
+        noticeBanner(message, icon: "eye.slash", buttonTitle: "Show now") {
+            manager.model.showNow()
+        }
+    }
+
+    /// A tinted message with one button.
+    private func noticeBanner(
+        _ message: String, icon: String, buttonTitle: String, action: @escaping () -> Void
+    ) -> some View {
         HStack(alignment: .center, spacing: 10) {
-            Image(systemName: "eye.slash")
+            Image(systemName: icon)
                 .foregroundStyle(Color.accentColor)
                 .font(.system(size: 13))
             Text(message)
@@ -111,9 +128,7 @@ struct SettingsView: View {
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button("Show now") {
-                manager.model.showNow()
-            }
+            Button(buttonTitle, action: action)
             .controlSize(.small)
             .buttonStyle(.borderedProminent)
         }
@@ -332,6 +347,18 @@ struct SettingsView: View {
                 switchRow("Open at login", isOn: launchAtLoginBinding)
                 rowSeparator
                 settingRow("Updates") {
+                    Picker("Updates", selection: $updateManager.mode) {
+                        Text("Install automatically").tag(UpdateMode.installAutomatically)
+                        Text("Download and ask").tag(UpdateMode.downloadAndAsk)
+                        Text("Don’t check").tag(UpdateMode.never)
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                rowCaption(updateModeCaption)
+                rowSeparator
+                settingRow("Check for updates") {
                     Button("Check now") {
                         updateManager.checkForUpdates()
                     }
@@ -372,6 +399,14 @@ struct SettingsView: View {
             trademarkLine
         }
         .padding(.horizontal, 12)
+    }
+
+    private var updateModeCaption: String {
+        switch updateManager.mode {
+        case .installAutomatically: "Checks daily, and installs when you’re away and not in a meeting."
+        case .downloadAndAsk: "Checks daily, and asks before installing."
+        case .never: "Only checks when you click Check now."
+        }
     }
 
     // MARK: - Signed out

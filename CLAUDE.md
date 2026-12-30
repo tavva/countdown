@@ -54,13 +54,14 @@ CircleView renders animated countdown circle
 - **CountdownModel** (`@Observable`) — Pure state: next event, time remaining, colour progress (0=green → 1=red), flash state, overlay visibility. 60-min lookahead window, 5-min post-start grace period
 - **GoogleAuth** — Static OAuth 2.0 with PKCE, browser-based sign-in, token refresh/revocation
 - **CalendarClient** — Google Calendar API wrapper using URLSession. Fetches calendar lists and events
+- **UpdateManager** — Sparkle's delegate. Installs or offers downloaded updates according to `UpdateMode`, holding off near meetings. Never starts Sparkle in tests or preview builds
 - **OverlayPanel** (`NSPanel`) — Floating, always-on-top, draggable window. Position persisted to UserDefaults
 - **RedirectListener** — Local HTTP server on random port for OAuth redirect callback
 
 ### State Persistence
 
 - **Keychain**: OAuth refresh + access tokens (via `Keychain.swift` wrapper around Security framework)
-- **UserDefaults**: `enabledCalendarIDs`, `meetingsOnly`, overlay position (`overlayX`/`overlayY`), `hiddenUntil` (overlay hidden until this time, set from the right-click menu), `hiddenUntilNextMeeting` (overlay hidden until there is a new meeting to count down to) with `skippedMeetingID`/`skippedMeetingStart` (the meeting being counted down to when that was chosen)
+- **UserDefaults**: `enabledCalendarIDs`, `meetingsOnly`, overlay position (`overlayX`/`overlayY`), `hiddenUntil` (overlay hidden until this time, set from the right-click menu), `hiddenUntilNextMeeting` (overlay hidden until there is a new meeting to count down to) with `skippedMeetingID`/`skippedMeetingStart` (the meeting being counted down to when that was chosen), `asksBeforeInstallingUpdates` (tells the "Download and ask" update mode from "Install automatically"; checking and downloading are Sparkle's own settings)
 
 Settings are read and written through `UserDefaults.app` (`AppDefaults.swift`),
 never `UserDefaults.standard` directly. Tests and preview builds run under the
@@ -112,7 +113,7 @@ pkill -x Countdown
 The preview path:
 - Skips `loadStoredTokens()` so there's no Keychain prompt for the unsigned debug build
 - Sets fake `CalendarManager` state via the `#if DEBUG` `setPreviewCalendars(_:)` helper
-- Reads a `PREVIEW_STATE` env var to switch between `empty` (default), `with-event`, `signed-out`, `no-config`, `hidden` (overlay hidden until the next 4am, showing the "Hidden until" banner), `hidden-next-meeting`
+- Reads a `PREVIEW_STATE` env var to switch between `empty` (default), `with-event`, `signed-out`, `no-config`, `hidden` (overlay hidden until the next 4am, showing the "Hidden until" banner), `hidden-next-meeting`, `update-ready` (a downloaded update waiting: the banner, plus the prompt window, whose rect is logged as `PROMPT_RECT`)
 - Reads a `PREVIEW_TAB` env var (`circle`, `events`, `calendars`, `general`) to choose which tab the signed-in layout opens on; without it the last selected tab is used
 - Logs a `PREVIEW_RECT <x> <y> <w> <h>` line to stderr in the screencapture coordinate system, ready to feed into `screencapture -R`
 - Lives entirely behind `#if DEBUG`, so it's compiled out of release builds
