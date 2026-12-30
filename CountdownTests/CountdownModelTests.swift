@@ -1394,6 +1394,42 @@ struct CountdownModelTests {
         #expect(model.isHiddenUntilNextMeeting == true)
         #expect(model.hiddenUntil == nil)
     }
+
+    // MARK: - Near a meeting
+
+    @Test func isNearMeetingWhileCountingDownOrInProgress() {
+        let model = CountdownModel()
+        model.showMeetingProgress = false
+        #expect(model.isNearMeeting == false)
+
+        model.setEvents([Self.meeting("1", minutesAway: 61)])
+        #expect(model.isNearMeeting == false)
+
+        model.setEvents([Self.meeting("1", minutesAway: 59)])
+        #expect(model.isNearMeeting == true)
+
+        // Past the five minutes the circle stays up for, but still running.
+        model.setEvents([Self.meeting("1", minutesAway: -20)])
+        #expect(model.isNearMeeting == true)
+
+        model.setEvents([Self.meeting("1", minutesAway: -31)])
+        #expect(model.isNearMeeting == false)
+    }
+
+    @Test func isNearMeetingEvenWhileHidden() {
+        let model = CountdownModel()
+        model.setEvents([Self.meeting("1", minutesAway: 20)])
+        model.updateState()
+        model.hideUntilNextMeeting()
+        #expect(model.isNearMeeting == true)
+    }
+
+    @Test func filteredEventsDoNotCountAsNearMeeting() {
+        let model = CountdownModel()
+        model.meetingsOnly = true
+        model.setEvents([Self.meeting("1", minutesAway: -10, hasOtherAttendees: false)])
+        #expect(model.isNearMeeting == false)
+    }
 }
 
 // MARK: - Test helper

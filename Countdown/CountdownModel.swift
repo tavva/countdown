@@ -308,27 +308,34 @@ final class CountdownModel {
         skippedMeeting == SkippedMeeting(id: event.id, startTime: event.startTime)
     }
 
-    /// Picks the meeting under way and works out how much of it is left. When
-    /// meetings overlap the one ending soonest wins — that's the one you have
-    /// to leave first.
+    /// Whether a meeting is being counted down to or is under way, including
+    /// while the overlay is hidden or the meeting bar is turned off.
+    var isNearMeeting: Bool { eventToCountDownTo != nil || meetingInProgress != nil }
+
+    /// The meeting under way. When meetings overlap the one ending soonest
+    /// wins — that's the one you have to leave first.
+    private var meetingInProgress: CalendarEvent? {
+        let now = Date()
+        return events
+            .filter { $0.startTime <= now && $0.endTime > now }
+            .filter { passesFilters($0) }
+            .filter { $0.id != dismissedEventID }
+            .min { $0.endTime < $1.endTime }
+    }
+
+    /// Picks the meeting under way and works out how much of it is left.
     private func updateMeetingProgress() {
         guard showMeetingProgress else {
             clearMeetingProgress()
             return
         }
 
-        let now = Date()
-        let inProgress = events
-            .filter { $0.startTime <= now && $0.endTime > now }
-            .filter { passesFilters($0) }
-            .filter { $0.id != dismissedEventID }
-            .min { $0.endTime < $1.endTime }
-
-        guard let meeting = inProgress else {
+        guard let meeting = meetingInProgress else {
             clearMeetingProgress()
             return
         }
 
+        let now = Date()
         let remaining = meeting.endTime.timeIntervalSince(now)
         let duration = meeting.endTime.timeIntervalSince(meeting.startTime)
 

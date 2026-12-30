@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
 
         NSApp.setActivationPolicy(.accessory)
+        updateManager.isNearMeeting = { [weak self] in self?.calendarManager.model.isNearMeeting ?? false }
 
         let circleContent = OverlayContent(manager: calendarManager, onContentHeight: { [weak self] state, height in
             guard let self else { return }
@@ -342,6 +343,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             calendarManager.isSignedIn = true
             calendarManager.setPreviewCalendars(Self.previewCalendars)
             calendarManager.model.hideUntilNextMeeting()
+        case "update-ready":
+            calendarManager.isSignedIn = true
+            calendarManager.setPreviewCalendars(Self.previewCalendars)
+            updateManager.updateDownloaded(version: "9.9.9", install: {})
+            if let prompt = updateManager.promptPanel {
+                Self.logPreviewRect("PROMPT_RECT", frame: prompt.frame)
+            }
         case "no-config":
             calendarManager.config = nil
             calendarManager.isSignedIn = false
